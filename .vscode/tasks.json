@@ -1,0 +1,33 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Frontend:Dev",
+            "type": "shell",
+            "linux":{
+                "command": "cd admin && /root/.bun/bin/bun run:dev"
+            },
+            "command": "cd admin && ls && /root/.bun/bin/bun run:dev",
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "Frontend Dev Server"
+        },
+        {
+            "label": "Run Pyserver",
+            "type": "shell",
+            "isBackground": true,
+            "command": ".venv/bin/python",
+            "args": [
+                "${workspaceFolder}/main.py"
+            ],
+            "problemMatcher": [],
+            "runOptions": {
+                "runOn": "folderOpen",
+                "reevaluateOnRerun": true
+            }
+        }
+    ]
+}

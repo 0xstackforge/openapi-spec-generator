@@ -1,0 +1,144 @@
+Create the scheduler service to read the file as csv and publish the JMS message for each record in the file
+Create a scheduler service that monitors a directory for CSV files every 10 seconds, reads each file, transforms the CSV content into Java objects using comma as separator, loops through each record, logs the customer ID, converts each record to JSON format, and publishes it to a JMS queue named "sample", with success logging after completion, using "fileds" as source directory and "moveto" as processed files directory, including proper error handling and monitoring configuration set to disabled.
+-----
+{
+  "flow": {
+    "serviceName": "scheduleFile",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "FILE",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "DBEVENT",
+    "triggerInfo": {
+      "trigger": "FILE",
+      "filePattern": "csv",
+      "listnerDelay": "10000",
+      "sourcePathDs": "fileds",
+      "destinationPathDs": "moveto"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "Transform",
+      "stepAction": "TRANSFORM",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$REQUEST_PAYLOAD",
+        "output": "TransformO",
+        "logic": [
+          {
+            "separator": ",",
+            "sourceDTType": "CSV",
+            "sourceSchema": false,
+            "targetDTType": "JAVA_OBJECT"
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Loop",
+      "stepAction": "DECISIONBOX",
+      "stepExceptionRef": "",
+      "subFlowRefs": [
+        "LoopFlow"
+      ],
+      "nodeInfo": {
+        "output": "LoopO",
+        "logic": [
+          {
+            "condition": [
+              {
+                "case": "LOOP",
+                "statement": [
+                  "$TransformO"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 3,
+      "stepName": "SuccessLog",
+      "stepAction": "UTILITY",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "logic": [
+          {
+            "logType": "info",
+            "method": "log",
+            "logVal": "File Trigger successfully and pushed to jms"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": [
+    {
+      "stepName": "LoopFlow",
+      "stepAction": "SUBFLOW",
+      "input": "customer",
+      "output": "LoopFlowO",
+      "steps": [
+        {
+          "stepSequence": 1,
+          "stepName": "Log",
+          "stepAction": "UTILITY",
+          "stepExceptionRef": "",
+          "nodeInfo": {
+            "logic": [
+              {
+                "logType": "info",
+                "method": "log",
+                "logVal": "logging $customer.id to jms"
+              }
+            ]
+          }
+        },
+        {
+          "stepSequence": 2,
+          "stepName": "FinalTransform",
+          "stepAction": "TRANSFORM",
+          "stepExceptionRef": "",
+          "nodeInfo": {
+            "input": "$customer",
+            "output": "FinalTransformO",
+            "logic": [
+              {
+                "sourceDTType": "JAVA_OBJECT",
+                "sourceSchema": false,
+                "targetDTType": "JSON"
+              }
+            ]
+          }
+        },
+        {
+          "stepSequence": 3,
+          "stepName": "CallJms",
+          "stepAction": "JMS",
+          "stepExceptionRef": "",
+          "nodeInfo": {
+            "input": "$FinalTransformO",
+            "output": "CallJmsO",
+            "logic": [
+              {
+                "type": "read",
+                "queuename": "sample"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

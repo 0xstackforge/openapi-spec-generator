@@ -1,0 +1,73 @@
+Create the rest webServices to get contact details from SFDC
+Natural Query: "Create an API endpoint that fetches contact details from Salesforce using a contact ID"
+Detailed Query: "Create a REST web service with the name 'sfdcContactDetails' that retrieves contact information from Salesforce. The endpoint should be GET /sfdc/contact/{contactId}, using SFDC API version 55.0. The service should make a GET request to Salesforce's Contact object endpoint using the provided contact ID, and return the response directly to the client with HTTP 200 status code. Include security configuration named 'sfdcsecurity' and use 'salesforce' as the data source. The response should be in JSON format with Content-Type header set appropriately."
+-----
+{
+  "flow": {
+    "serviceName": "sfdcContactDetails",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "REST",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "REST",
+    "triggerInfo": {
+      "type": "GET",
+      "uri": "/sfdc/contact/{contactId}"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "CallRest",
+      "stepAction": "REST",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallsfdcO",
+        "logic": [
+          {
+            "security": "sfdcsecurity",
+            "basepath": "/services/data/v55.0/sobjects/Contact/:contact_id",
+            "params": [
+              {
+                "key": "$PATH_PARAMS.contactId",
+                "type": "path",
+                "target": "contact_id"
+              },
+              {
+                "key": "application/json",
+                "type": "header",
+                "target": "Content-Type"
+              }
+            ],
+            "method": "GET"
+          }
+        ],
+        "datasourceName": "salesforce"
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Response",
+      "stepAction": "APIRESPONSE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "statusCode": "200",
+        "contentType": "application/json",
+        "logic": [
+          {
+            "mappingtype": "CN",
+            "key": "$CallsfdcO"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": []
+}

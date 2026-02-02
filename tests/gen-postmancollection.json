@@ -1,0 +1,168 @@
+{
+    "info": {
+        "_postman_id": "product-service-tests",
+        "name": "Product Service Tests",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Get Product Data by ID",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseUrl}}/products/:productId",
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "products",
+                        ":productId"
+                    ],
+                    "variable": [
+                        {
+                            "id": "baseUrl",
+                            "value": "https://example.com"
+                        },
+                        {
+                            "id": "productId",
+                            "value": "1"
+                        }
+                    ]
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Status code is 200', function () {",
+                            "  pm.response.to.have.status(200);",
+                            "});",
+                            "",
+                            "pm.test('Response content type is application/json', function () {",
+                            "  pm.response.to.have.header('Content-Type', 'application/json');",
+                            "});",
+                            "",
+                            "pm.test('Response body contains product data', function () {",
+                            "  var responseBody = pm.response.json();",
+                            "  pm.expect(responseBody).to.have.property('id');",
+                            "  pm.expect(responseBody).to.have.property('name');",
+                            "  pm.expect(responseBody).to.have.property('description');",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Get Product Data by ID (Product Not Found)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseUrl}}/products/:productId",
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "products",
+                        ":productId"
+                    ],
+                    "variable": [
+                        {
+                            "id": "baseUrl",
+                            "value": "https://example.com"
+                        },
+                        {
+                            "id": "productId",
+                            "value": "9999"
+                        }
+                    ]
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Status code is 404', function () {",
+                            "  pm.response.to.have.status(404);",
+                            "});",
+                            "",
+                            "pm.test('Response content type is application/json', function () {",
+                            "  pm.response.to.have.header('Content-Type', 'application/json');",
+                            "});",
+                            "",
+                            "pm.test('Response body contains error message', function () {",
+                            "  var responseBody = pm.response.json();",
+                            "  pm.expect(responseBody).to.have.property('message');",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Get Product Data by ID (Invalid Product ID)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseUrl}}/products/:productId",
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "products",
+                        ":productId"
+                    ],
+                    "variable": [
+                        {
+                            "id": "baseUrl",
+                            "value": "https://example.com"
+                        },
+                        {
+                            "id": "productId",
+                            "value": "abc"
+                        }
+                    ]
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Status code is 404 or 500', function () {",
+                            "  pm.response.to.have.status([404, 500]);",
+                            "});",
+                            "",
+                            "pm.test('Response content type is application/json', function () {",
+                            "  pm.response.to.have.header('Content-Type', 'application/json');",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

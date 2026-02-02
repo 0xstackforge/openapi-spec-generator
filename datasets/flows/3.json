@@ -1,0 +1,67 @@
+Create the rest webServices to get all customers from DB based on query parameter city
+Create a REST API endpoint that lets me fetch all customers from a specific city - it should be a GET request where I can specify the city in the URL path and get back customer data in JSON format
+Create a REST web service with name 'getCustomersBYCity' that handles GET requests to path '/customer/{city}'. The service should query the 'classicmodels' database using SQL to select all customers where city matches the path parameter. Use query 'SELECT * FROM customers WHERE city =:city' with proper parameter binding. Return multiple results in JSON format with HTTP 200 status code. Set up proper exception handling and ensure monitoring is disabled. The response should map directly from the database output with content type application/json
+-----
+{
+  "flow": {
+    "serviceName": "getCustomersBYCity",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "REST",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "REST",
+    "triggerInfo": {
+      "type": "GET",
+      "uri": "/customer/{city}"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "CallDB",
+      "stepAction": "DB",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallDBO",
+        "logic": [
+          {
+            "query": "SELECT * FROM customers WHERE city =:city",
+            "queryparams": [
+              {
+                "target": "city",
+                "key": "$PATH_PARAMS.city"
+              }
+            ],
+            "query_return_value": "multiple"
+          }
+        ],
+        "method": "read",
+        "datasourceName": "classicmodels"
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Response",
+      "stepAction": "APIRESPONSE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "statusCode": "200",
+        "contentType": "application/json",
+        "logic": [
+          {
+            "mappingtype": "CN",
+            "key": "$CallDBO"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": []
+}

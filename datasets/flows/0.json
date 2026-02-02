@@ -1,0 +1,124 @@
+Create a database event listener flow that polls order_listen table every 10 seconds, transforms JSON data to Java objects, and inserts order number and status into orders_status table with success logging
+Create a database event listener for order status changes Create a flow to sync order status between two tables Build a DB event handler with transform and insert operations Create an ETL flow for order status monitoring Set up a database trigger handler for order table changes
+Subscribe the order change event and write it to DB
+-----
+{
+  "flow": {
+    "serviceName": "orderDbListen",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "DBEVENT",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "DBEVENT",
+    "triggerInfo": {
+      "listnerDelay": "10000",
+      "listnerTable": "order_listen",
+      "datasourceName": "classicmodels"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "Transform",
+      "stepAction": "TRANSFORM",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$REQUEST_PAYLOAD",
+        "output": "TransformO",
+        "logic": [
+          {
+            "sourceDTType": "JSON",
+            "sourceSchema": false,
+            "targetDTType": "JAVA_OBJECT"
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Loop",
+      "stepAction": "DECISIONBOX",
+      "stepExceptionRef": "",
+      "subFlowRefs": [
+        "LoopFlow"
+      ],
+      "nodeInfo": {
+        "output": "LoopO",
+        "logic": [
+          {
+            "condition": [
+              {
+                "case": "LOOP",
+                "statement": [
+                  "$TransformO"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 3,
+      "stepName": "SuccessLog",
+      "stepAction": "UTILITY",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "logic": [
+          {
+            "logType": "info",
+            "method": "log",
+            "logVal": "Data listned from db and inserted to another table successfully"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": [
+    {
+      "stepName": "LoopFlow",
+      "stepAction": "SUBFLOW",
+      "input": "Order",
+      "output": "LoopFlowO",
+      "steps": [
+        {
+          "stepSequence": 1,
+          "stepName": "CallDb",
+          "stepAction": "DB",
+          "stepExceptionRef": "",
+          "nodeInfo": {
+            "output": "CallDbO",
+            "logic": [
+              {
+                "query": "INSERT INTO orders_status (orderNumber,status) VALUES(:orderNumber, :status)",
+                "queryparams": [
+                  {
+                    "target": "orderNumber",
+                    "key": "$Order.id",
+                    "datatype": "number"
+                  },
+                  {
+                    "target": "status",
+                    "key": "$Order.status",
+                    "datatype": "string"
+                  }
+                ],
+                "skipNull": false,
+                "type": "insert"
+              }
+            ],
+            "method": "write",
+            "datasourceName": "classicmodels"
+          }
+        }
+      ]
+    }
+  ]
+}

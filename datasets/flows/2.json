@@ -1,0 +1,67 @@
+Create the rest webServices to get customer details from Database
+Create a REST GET endpoint "/getPathParam/{id}" that retrieves a single customer record from the classicmodels database matching the customerNumber with the path parameter id, and returns the result as JSON with 200 status code. The service should be named getPathParam under project TRREST_CNDB version 1.0.
+can you create an API endpoint to get customer details from the database? I need it to accept a customer ID in the URL path and return their information in JSON format. Just make it a simple GET request that queries the customers table.
+-----
+{
+  "flow": {
+    "serviceName": "getPathParam",
+    "projectName": "TRREST_CNDB",
+    "description": "",
+    "type": "REST",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "REST",
+    "triggerInfo": {
+      "type": "GET",
+      "uri": "/getPathParam/{id}"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "CallDB",
+      "stepAction": "DB",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallDBO",
+        "logic": [
+          {
+            "query": "SELECT * FROM customers WHERE customerNumber =:customerNumber",
+            "queryparams": [
+              {
+                "target": "customerNumber",
+                "key": "$PATH_PARAMS.id"
+              }
+            ],
+            "query_return_value": "single"
+          }
+        ],
+        "method": "read",
+        "datasourceName": "classicmodels"
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Response",
+      "stepAction": "APIRESPONSE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "statusCode": "200",
+        "contentType": "application/json",
+        "logic": [
+          {
+            "mappingtype": "CN",
+            "key": "$CallDBO"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": []
+}

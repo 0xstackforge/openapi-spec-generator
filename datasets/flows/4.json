@@ -1,0 +1,67 @@
+Create the rest webServices to get all orders based on the customer id from path parameter. The orders are in the DB order table
+Query: "Create an API endpoint that lets me fetch all orders for a specific customer using their customer ID in the URL path."
+Detailed: "Create a REST web service named 'getOrdersByCustomer' with GET method at path '/getOrders/{customerId}'. The service should query the orders table in the classicmodels database using SQL 'SELECT * FROM orders WHERE customerNumber = :customerNumber', where customerNumber is mapped from the path parameter. The query results should be returned as JSON with HTTP 200 status code. Set up project monitoring as disabled and ensure the service handles multiple record returns from the database query. Return the raw database output directly in the response without any transformation."
+-----
+{
+  "flow": {
+    "serviceName": "getOrdersByCustomer",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "REST",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "REST",
+    "triggerInfo": {
+      "type": "GET",
+      "uri": "/getOrders/{customerId}"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "CallDB",
+      "stepAction": "DB",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallDBO",
+        "logic": [
+          {
+            "query": "SELECT * FROM orders WHERE customerNumber =:customerNumber",
+            "queryparams": [
+              {
+                "target": "customerNumber",
+                "key": "$PATH_PARAMS.customerId"
+              }
+            ],
+            "query_return_value": "multiple"
+          }
+        ],
+        "method": "read",
+        "datasourceName": "classicmodels"
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "Response",
+      "stepAction": "APIRESPONSE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "statusCode": "200",
+        "contentType": "application/json",
+        "logic": [
+          {
+            "mappingtype": "CN",
+            "key": "$CallDBO"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": []
+}

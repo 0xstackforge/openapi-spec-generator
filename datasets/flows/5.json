@@ -1,0 +1,220 @@
+Create the rest webServices to create the Order in DB and same in SFDC also write it to File
+Query: "I need a REST API to create an order that saves it in both Salesforce and a database, and also writes the order details to a file. When an order comes in, transform it, send to Salesforce first, then save to DB, write to a file, and return success response."
+Detailed: Create a REST web service named 'orderDbSfdcInsert' with POST endpoint '/order'. The flow should: 1) Transform incoming JSON request to Java object 2) Extract and convert Salesforce portion to JSON 3) Call Salesforce REST API to create Order with authentication 4) Insert order details into database table 'orders' with fields including orderNumber, dates, status etc. 5) Prepare file output data with order number and status 6) Transform data for file 7) Append transformed data to JSON file at '/orders.Orders.json' location 8) Return 200 success response. Include monitoring settings, handle database connections to 'classicmodels' datasource, and configure Salesforce API endpoint to '/services/data/v55.0/sobjects/Order'.
+-----
+{
+  "flow": {
+    "serviceName": "orderDbSfdcInsert",
+    "projectName": "SampleJson",
+    "description": "",
+    "type": "REST",
+    "version": "1.0",
+    "monitorEnable": "NO",
+    "maskingKeys": "",
+    "TrackingId": ""
+  },
+  "trigger": {
+    "trigger": "REST",
+    "triggerInfo": {
+      "type": "POST",
+      "uri": "/order"
+    }
+  },
+  "steps": [
+    {
+      "stepSequence": 1,
+      "stepName": "Transform",
+      "stepAction": "TRANSFORM",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$REQUEST_PAYLOAD",
+        "output": "TransformO",
+        "logic": [
+          {
+            "sourceDTType": "JSON",
+            "sourceSchema": false,
+            "targetDTType": "JAVA_OBJECT"
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 2,
+      "stepName": "sfdcJson",
+      "stepAction": "TRANSFORM",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$TransformO.sfdc",
+        "output": "sfdcJsonO",
+        "logic": [
+          {
+            "sourceDTType": "JAVA_OBJECT",
+            "sourceSchema": false,
+            "targetDTType": "JSON"
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 3,
+      "stepName": "CallRest",
+      "stepAction": "REST",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallRestO",
+        "input": "sfdcJsonO",
+        "logic": [
+          {
+            "security": "sfdcsecurity",
+            "basepath": "/services/data/v55.0/sobjects/Order",
+            "params": [
+              {
+                "type": "header",
+                "target": "Content-Type",
+                "key": "application/json"
+              }
+            ],
+            "method": "POST"
+          }
+        ],
+        "datasourceName": "salesforce"
+      }
+    },
+    {
+      "stepSequence": 4,
+      "stepName": "CallDB",
+      "stepAction": "DB",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "output": "CallDBO",
+        "logic": [
+          {
+            "query": "INSERT INTO orders (orderNumber,orderDate,requiredDate,shippedDate,status,comments,customerNumber) VALUES(:orderNumber, :orderDate, :requiredDate, :shippedDate, :status, :comments, :customerNumber)",
+            "queryparams": [
+              {
+                "target": "orderNumber",
+                "key": "$CallRestO.id",
+                "datatype": "string"
+              },
+              {
+                "target": "orderDate",
+                "key": "NOW()",
+                "datatype": "string"
+              },
+              {
+                "target": "requiredDate",
+                "key": "$TransformO.db.rd",
+                "datatype": "string"
+              },
+              {
+                "target": "shippedDate",
+                "key": "$TransformO.db.sd",
+                "datatype": "string"
+              },
+              {
+                "target": "status",
+                "key": "$TransformO.db.status",
+                "datatype": "string"
+              },
+              {
+                "target": "comments",
+                "key": "$TransformO.db.comment",
+                "datatype": "string"
+              },
+              {
+                "target": "customerNumber",
+                "key": "$TransformO.db.customerId",
+                "datatype": "string"
+              }
+            ],
+            "skipNull": false,
+            "type": "insert"
+          }
+        ],
+        "method": "write",
+        "datasourceName": "classicmodels"
+      }
+    },
+    {
+      "stepSequence": 5,
+      "stepName": "FileData",
+      "stepAction": "OUTPUT",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "logic": [
+          {
+            "mappingtype": "GEN",
+            "target": "Order Number",
+            "key": "$CallRestO.id",
+            "datatype": "string"
+          },
+          {
+            "mappingtype": "GEN",
+            "target": "Status",
+            "key": "Order Placed Successfully and in progress.",
+            "datatype": "string"
+          }
+        ],
+        "output": "FileDataO"
+      }
+    },
+    {
+      "stepSequence": 6,
+      "stepName": "FinalTransform",
+      "stepAction": "TRANSFORM",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$FileDataO",
+        "output": "FinalTransformO",
+        "logic": [
+          {
+            "sourceDTType": "JSON",
+            "sourceSchema": false,
+            "targetDTType": "JAVA_OBJECT"
+          }
+        ]
+      }
+    },
+    {
+      "stepSequence": 7,
+      "stepName": "WriteToFile",
+      "stepAction": "FILE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "input": "$FinalTransformO",
+        "logic": [
+          {
+            "fileName": "/orders.Orders.json",
+            "method": "write",
+            "operation": {
+              "case": "append"
+            },
+            "fileType": "JSON"
+          }
+        ],
+        "datasourceName": "fileds"
+      }
+    },
+    {
+      "stepSequence": 8,
+      "stepName": "Response",
+      "stepAction": "APIRESPONSE",
+      "stepExceptionRef": "",
+      "nodeInfo": {
+        "statusCode": "200",
+        "contentType": "application/json",
+        "logic": [
+          {
+            "mappingtype": "GEN",
+            "target": "Status",
+            "key": "Success",
+            "datatype": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "stepException": [],
+  "exceptions": [],
+  "subFlow": []
+}
